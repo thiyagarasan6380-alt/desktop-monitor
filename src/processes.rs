@@ -82,7 +82,7 @@ impl Panel {
                     ui.label(RichText::new(format!("{mib:>6.0} MB")).monospace());
 
                     if self.confirm == Some(row.pid) {
-                        let sure = RichText::new("Sure?").color(Color32::from_rgb(255, 80, 90));
+                        let sure = RichText::new("Sure?").color(Color32::from_rgb(238, 0, 41));
                         if ui.button(sure).clicked() {
                             // Sends a polite "terminate" signal
                             let _ = Command::new("kill").arg(row.pid.to_string()).status();

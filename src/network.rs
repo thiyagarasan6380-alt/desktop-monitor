@@ -1,4 +1,4 @@
-use crate::dashboard::{speed, CYAN};
+use crate::dashboard::{speed, ACCENT};
 use crate::stats::Stats;
 use eframe::egui::{self, RichText};
 use std::process::Command;
@@ -54,7 +54,7 @@ pub fn show(ui: &mut egui::Ui, info: &Info, stats: &Stats) {
     ui.label(
         RichText::new(format!("↓ {}    ↑ {}", speed(stats.down), speed(stats.up)))
             .monospace()
-            .color(CYAN),
+            .color(ACCENT),
     );
     ui.separator();
 

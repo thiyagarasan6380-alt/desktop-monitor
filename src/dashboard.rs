@@ -2,16 +2,15 @@ use crate::stats::Stats;
 use eframe::egui::{self, pos2, vec2, Align2, Color32, FontId, Pos2, Stroke};
 use std::f32::consts::{FRAC_PI_2, TAU};
 
-pub const CYAN: Color32 = Color32::from_rgb(0, 220, 235);
-const VIOLET: Color32 = Color32::from_rgb(160, 120, 255);
-const GREEN: Color32 = Color32::from_rgb(70, 230, 150);
-const AMBER: Color32 = Color32::from_rgb(255, 190, 70);
-const RED: Color32 = Color32::from_rgb(255, 80, 90);
-const MUTED: Color32 = Color32::from_rgb(130, 142, 170);
+pub const ACCENT: Color32 = Color32::from_rgb(238, 0, 41);
+const SILVER: Color32 = Color32::from_rgb(226, 226, 231);
+const GRAY: Color32 = Color32::from_rgb(150, 150, 155);
+const PEARL: Color32 = Color32::from_rgb(245, 244, 242);
+const MUTED: Color32 = Color32::from_rgb(150, 150, 155);
 
 pub fn edge_color(cpu: f32) -> Color32 {
     let heat = ((cpu - 0.6) / 0.35).clamp(0.0, 1.0);
-    CYAN.lerp_to_gamma(RED, heat)
+    Color32::from_rgb(124, 12, 30).lerp_to_gamma(ACCENT, heat)
 }
 
 pub fn percent(value: Option<f32>) -> String {
@@ -50,8 +49,8 @@ pub fn overview(ui: &mut egui::Ui, stats: &Stats) {
     let painter = ui.painter();
     let c = rect.center();
 
-    arc(painter, c, 110.0, stats.cpu, edge_color(stats.cpu));
-    arc(painter, c, 84.0, stats.ram, VIOLET);
+    arc(painter, c, 110.0, stats.cpu, ACCENT);
+    arc(painter, c, 84.0, stats.ram, SILVER);
 
     painter.text(
         pos2(c.x, c.y - 10.0),
@@ -70,9 +69,9 @@ pub fn overview(ui: &mut egui::Ui, stats: &Stats) {
 
     ui.add_space(14.0);
     ui.columns(3, |cols| {
-        card(&mut cols[0], "RAM", format!("{:.0}%", stats.ram * 100.0), VIOLET);
-        card(&mut cols[1], "DOWNLOAD", speed(stats.down), GREEN);
-        card(&mut cols[2], "BATTERY", percent(stats.battery), AMBER);
+        card(&mut cols[0], "RAM", format!("{:.0}%", stats.ram * 100.0), SILVER);
+        card(&mut cols[1], "DOWNLOAD", speed(stats.down), GRAY);
+        card(&mut cols[2], "BATTERY", percent(stats.battery), PEARL);
     });
     ui.add_space(10.0);
     ui.colored_label(MUTED, format!("Upload {}", speed(stats.up)));
@@ -86,7 +85,7 @@ pub fn storage(ui: &mut egui::Ui, stats: &Stats) {
             ui.label(&disk.mount);
             ui.add(
                 egui::ProgressBar::new(fraction)
-                    .fill(CYAN.gamma_multiply(0.5))
+                    .fill(ACCENT.gamma_multiply(0.5))
                     .text(format!(
                         "{:.1} of {:.1} GiB",
                         disk.used as f64 / GIB,
@@ -100,7 +99,7 @@ pub fn storage(ui: &mut egui::Ui, stats: &Stats) {
 
 fn card(ui: &mut egui::Ui, title: &str, value: String, color: Color32) {
     egui::Frame::new()
-        .fill(Color32::from_white_alpha(10))
+        .fill(Color32::from_rgba_unmultiplied(124, 12, 30, 80))
         .stroke(Stroke::new(1.0, color.gamma_multiply(0.45)))
         .corner_radius(14)
         .inner_margin(10)

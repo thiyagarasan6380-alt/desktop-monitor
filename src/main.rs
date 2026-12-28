@@ -105,14 +105,14 @@ impl eframe::App for Widget {
         stats.ram = ctx.animate_value_with_time(egui::Id::new("ram"), stats.ram, 0.5);
 
         let panel = egui::Frame::new()
-            .fill(egui::Color32::from_rgba_unmultiplied(10, 13, 28, 235))
+            .fill(egui::Color32::from_rgba_unmultiplied(20, 19, 23, 242))
             .stroke(egui::Stroke::new(1.5, dashboard::edge_color(stats.cpu)))
             .corner_radius(egui::lerp(27.0..=24.0, eased))
             .inner_margin(12);
 
         egui::CentralPanel::default().frame(panel).show(ui, |ui| {
-            ui.visuals_mut().override_text_color = Some(egui::Color32::from_rgb(225, 232, 250));
-            ui.visuals_mut().selection.bg_fill = dashboard::CYAN.gamma_multiply(0.3);
+            ui.visuals_mut().override_text_color = Some(egui::Color32::from_rgb(245, 244, 242));
+            ui.visuals_mut().selection.bg_fill = dashboard::ACCENT.gamma_multiply(0.3);
 
             if t < 0.9 {
                 ui.centered_and_justified(|ui| {
