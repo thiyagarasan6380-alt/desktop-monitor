@@ -1,3 +1,4 @@
+use crate::stats::Stats;
 use eframe::egui::{self, pos2, vec2, Align2, Color32, FontId, Pos2, Stroke};
 use std::f32::consts::{FRAC_PI_2, TAU};
 
@@ -8,28 +9,20 @@ const AMBER: Color32 = Color32::from_rgb(255, 190, 70);
 const RED: Color32 = Color32::from_rgb(255, 80, 90);
 const MUTED: Color32 = Color32::from_rgb(130, 142, 170);
 
-pub struct Stats {
-    pub cpu: f32,
-    pub ram: f32,
-    pub net: f32,
-    pub battery: f32,
+pub fn edge_color(cpu: f32) -> Color32 {
+    let heat = ((cpu - 0.6) / 0.35).clamp(0.0, 1.0);
+    CYAN.lerp_to_gamma(RED, heat)
 }
 
-impl Stats {
-    // Placeholder data until step 4
-    pub fn fake(time: f64) -> Self {
-        let t = time as f32;
-        Self {
-            cpu: 0.55 + 0.4 * (t * 0.5).sin(),
-            ram: 0.60 + 0.08 * (t * 0.3).cos(),
-            net: 2.4 + 1.8 * (t * 0.9).sin(),
-            battery: 0.82,
-        }
-    }
+pub fn percent(value: Option<f32>) -> String {
+    value.map_or("N/A".into(), |v| format!("{:.0}%", v * 100.0))
+}
 
-    pub fn edge_color(&self) -> Color32 {
-        let heat = ((self.cpu - 0.6) / 0.35).clamp(0.0, 1.0);
-        CYAN.lerp_to_gamma(RED, heat)
+fn speed(bytes: f64) -> String {
+    if bytes >= 1_000_000.0 {
+        format!("{:.1} MB/s", bytes / 1_000_000.0)
+    } else {
+        format!("{:.0} KB/s", bytes / 1_000.0)
     }
 }
 
@@ -43,7 +36,6 @@ fn arc(painter: &egui::Painter, center: Pos2, radius: f32, value: f32, color: Co
             .collect()
     };
 
-    // Track, soft glow, then the bright line
     let track = Color32::from_white_alpha(14);
     painter.add(egui::Shape::line(points(1.0), Stroke::new(10.0, track)));
     for (width, strength) in [(22.0, 0.07), (16.0, 0.14), (10.0, 1.0)] {
@@ -58,7 +50,7 @@ pub fn overview(ui: &mut egui::Ui, stats: &Stats) {
     let painter = ui.painter();
     let c = rect.center();
 
-    arc(painter, c, 110.0, stats.cpu, stats.edge_color());
+    arc(painter, c, 110.0, stats.cpu, edge_color(stats.cpu));
     arc(painter, c, 84.0, stats.ram, VIOLET);
 
     painter.text(
@@ -79,11 +71,31 @@ pub fn overview(ui: &mut egui::Ui, stats: &Stats) {
     ui.add_space(14.0);
     ui.columns(3, |cols| {
         card(&mut cols[0], "RAM", format!("{:.0}%", stats.ram * 100.0), VIOLET);
-        card(&mut cols[1], "NETWORK", format!("{:.1} MB/s", stats.net), GREEN);
-        card(&mut cols[2], "BATTERY", format!("{:.0}%", stats.battery * 100.0), AMBER);
+        card(&mut cols[1], "DOWNLOAD", speed(stats.down), GREEN);
+        card(&mut cols[2], "BATTERY", percent(stats.battery), AMBER);
     });
     ui.add_space(10.0);
-    ui.colored_label(MUTED, "Demo data");
+    ui.colored_label(MUTED, format!("Upload {}", speed(stats.up)));
+}
+
+pub fn storage(ui: &mut egui::Ui, stats: &Stats) {
+    const GIB: f64 = 1_073_741_824.0;
+    egui::ScrollArea::vertical().show(ui, |ui| {
+        for disk in &stats.disks {
+            let fraction = disk.used as f32 / disk.total.max(1) as f32;
+            ui.label(&disk.mount);
+            ui.add(
+                egui::ProgressBar::new(fraction)
+                    .fill(CYAN.gamma_multiply(0.5))
+                    .text(format!(
+                        "{:.1} of {:.1} GiB",
+                        disk.used as f64 / GIB,
+                        disk.total as f64 / GIB
+                    )),
+            );
+            ui.add_space(10.0);
+        }
+    });
 }
 
 fn card(ui: &mut egui::Ui, title: &str, value: String, color: Color32) {
@@ -95,6 +107,6 @@ fn card(ui: &mut egui::Ui, title: &str, value: String, color: Color32) {
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.label(egui::RichText::new(title).color(MUTED).size(11.0));
-            ui.label(egui::RichText::new(value).color(color).monospace().size(18.0));
+            ui.label(egui::RichText::new(value).color(color).monospace().size(16.0));
         });
 }

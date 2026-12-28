@@ -1,6 +1,6 @@
 mod dashboard;
+mod stats;
 
-use dashboard::Stats;
 use eframe::egui;
 use std::time::Duration;
 
@@ -29,12 +29,18 @@ fn main() -> eframe::Result {
     eframe::run_native(
         "Desktop Monitor",
         options,
-        Box::new(|_cc| Ok(Box::new(Widget::default()))),
+        Box::new(|_cc| {
+            Ok(Box::new(Widget {
+                stats: stats::start(),
+                ..Default::default()
+            }))
+        }),
     )
 }
 
 #[derive(Default)]
 struct Widget {
+    stats: stats::Shared,
     open: bool,
     left_at: Option<f64>,
     size: egui::Vec2,
@@ -81,15 +87,16 @@ impl eframe::App for Widget {
             ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(size));
         }
 
-        // About 30 fps while open, 1 fps while collapsed
-        let frame_time = if self.open { 33 } else { 1000 };
-        ctx.request_repaint_after(Duration::from_millis(frame_time));
+        // Check for new readings twice a second
+        ctx.request_repaint_after(Duration::from_millis(500));
 
-        let stats = Stats::fake(now);
+        let mut stats = self.stats.lock().unwrap().clone();
+        stats.cpu = ctx.animate_value_with_time(egui::Id::new("cpu"), stats.cpu, 0.5);
+        stats.ram = ctx.animate_value_with_time(egui::Id::new("ram"), stats.ram, 0.5);
 
         let panel = egui::Frame::new()
             .fill(egui::Color32::from_rgba_unmultiplied(10, 13, 28, 235))
-            .stroke(egui::Stroke::new(1.5, stats.edge_color()))
+            .stroke(egui::Stroke::new(1.5, dashboard::edge_color(stats.cpu)))
             .corner_radius(egui::lerp(27.0..=24.0, eased))
             .inner_margin(12);
 
@@ -100,10 +107,10 @@ impl eframe::App for Widget {
             if t < 0.9 {
                 ui.centered_and_justified(|ui| {
                     let text = format!(
-                        "CPU {:.0}%   RAM {:.0}%   BAT {:.0}%",
+                        "CPU {:.0}%   RAM {:.0}%   BAT {}",
                         stats.cpu * 100.0,
                         stats.ram * 100.0,
-                        stats.battery * 100.0
+                        dashboard::percent(stats.battery)
                     );
                     ui.label(egui::RichText::new(text).monospace().size(13.0));
                 });
@@ -118,11 +125,13 @@ impl eframe::App for Widget {
             ui.separator();
             ui.add_space(8.0);
 
-            if self.tab == 0 {
-                dashboard::overview(ui, &stats);
-            } else {
-                ui.heading(TABS[self.tab]);
-                ui.label("Coming soon");
+            match self.tab {
+                0 => dashboard::overview(ui, &stats),
+                2 => dashboard::storage(ui, &stats),
+                _ => {
+                    ui.heading(TABS[self.tab]);
+                    ui.label("Coming soon");
+                }
             }
         });
     }
