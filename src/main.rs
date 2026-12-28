@@ -1,4 +1,5 @@
 mod dashboard;
+mod graphs;
 mod stats;
 
 use eframe::egui;
@@ -127,6 +128,7 @@ impl eframe::App for Widget {
 
             match self.tab {
                 0 => dashboard::overview(ui, &stats),
+                1 => graphs::performance(ui, &stats),
                 2 => dashboard::storage(ui, &stats),
                 _ => {
                     ui.heading(TABS[self.tab]);

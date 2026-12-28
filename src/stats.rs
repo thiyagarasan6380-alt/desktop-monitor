@@ -9,6 +9,14 @@ pub struct Disk {
     pub total: u64,
 }
 
+// The last 60 readings, oldest first
+#[derive(Clone, Default)]
+pub struct History {
+    pub cpu: Vec<f32>,
+    pub ram: Vec<f32>,
+    pub down: Vec<f32>,
+}
+
 #[derive(Clone, Default)]
 pub struct Stats {
     pub cpu: f32,  // 0.0 to 1.0
@@ -17,9 +25,18 @@ pub struct Stats {
     pub up: f64,   // bytes per second
     pub battery: Option<f32>,
     pub disks: Vec<Disk>,
+    pub history: History,
+    pub sampled_at: Option<Instant>,
 }
 
 pub type Shared = Arc<Mutex<Stats>>;
+
+fn push(list: &mut Vec<f32>, value: f32) {
+    list.push(value);
+    if list.len() > 60 {
+        list.remove(0);
+    }
+}
 
 pub fn start() -> Shared {
     let shared = Shared::default();
@@ -29,6 +46,7 @@ pub fn start() -> Shared {
         let mut system = System::new().expect("system info unavailable");
         let mut networks = Networks::new_with_refreshed_list().expect("network info unavailable");
         let mut disks = Disks::new_with_refreshed_list().expect("disk info unavailable");
+        let mut history = History::default();
         let mut last = Instant::now();
         system.refresh_cpu_usage();
 
@@ -63,15 +81,24 @@ pub fn start() -> Shared {
                 })
                 .collect();
 
-            let stats = Stats {
-                cpu: system.global_cpu_usage() / 100.0,
-                ram: system.used_memory() as f32 / system.total_memory().max(1) as f32,
-                down: down as f64 / seconds,
+            let cpu = system.global_cpu_usage() / 100.0;
+            let ram = system.used_memory() as f32 / system.total_memory().max(1) as f32;
+            let down = down as f64 / seconds;
+
+            push(&mut history.cpu, cpu);
+            push(&mut history.ram, ram);
+            push(&mut history.down, down as f32);
+
+            *output.lock().unwrap() = Stats {
+                cpu,
+                ram,
+                down,
                 up: up as f64 / seconds,
                 battery: battery(),
                 disks: disk_list,
+                history: history.clone(),
+                sampled_at: Some(last),
             };
-            *output.lock().unwrap() = stats;
         }
     });
 
