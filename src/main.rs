@@ -1,5 +1,6 @@
 mod dashboard;
 mod devices;
+mod gloss;
 mod graphs;
 mod network;
 mod processes;
@@ -8,8 +9,10 @@ mod stats;
 use eframe::egui;
 use std::time::Duration;
 
-const CLOSED: egui::Vec2 = egui::vec2(240.0, 56.0);
+const CLOSED: egui::Vec2 = egui::vec2(240.0, 32.0);
 const OPEN: egui::Vec2 = egui::vec2(460.0, 520.0);
+const BAR_HEIGHT: f32 = 32.0; // raise or lower to meet your top bar
+const RIGHT_GAP: f32 = 8.0;
 const CLOSE_DELAY: f64 = 0.5;
 const TABS: [&str; 6] = ["Overview", "Performance", "Storage", "Network", "Devices", "Processes"];
 
@@ -22,8 +25,8 @@ fn main() -> eframe::Result {
 
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
+            .with_app_id("desktop-monitor")
             .with_inner_size(CLOSED)
-            .with_position([24.0, 64.0])
             .with_decorations(false)
             .with_transparent(true)
             .with_always_on_top(),
@@ -54,6 +57,7 @@ struct Widget {
     open: bool,
     left_at: Option<f64>,
     size: egui::Vec2,
+    pos: egui::Pos2,
     tab: usize,
 }
 
@@ -64,11 +68,12 @@ impl eframe::App for Widget {
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
-        let (inside, now, escape) = ctx.input(|i| {
+        let (inside, now, escape, screen) = ctx.input(|i| {
             (
                 i.pointer.latest_pos().is_some(),
                 i.time,
                 i.key_pressed(egui::Key::Escape),
+                i.viewport().monitor_size,
             )
         });
 
@@ -97,22 +102,31 @@ impl eframe::App for Widget {
             ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(size));
         }
 
-        // Check for new readings twice a second
+        // Keep the right edge fixed under the status icons
+        if let Some(screen) = screen {
+            let pos = egui::pos2(screen.x - size.x - RIGHT_GAP, BAR_HEIGHT);
+            if pos != self.pos {
+                self.pos = pos;
+                ctx.send_viewport_cmd(egui::ViewportCommand::OuterPosition(pos));
+            }
+        }
+
         ctx.request_repaint_after(Duration::from_millis(500));
 
         let mut stats = self.stats.lock().unwrap().clone();
         stats.cpu = ctx.animate_value_with_time(egui::Id::new("cpu"), stats.cpu, 0.5);
         stats.ram = ctx.animate_value_with_time(egui::Id::new("ram"), stats.ram, 0.5);
 
+        let radius = egui::lerp(14.0..=22.0, eased) as u8;
         let panel = egui::Frame::new()
-            .fill(egui::Color32::from_rgba_unmultiplied(20, 19, 23, 242))
-            .stroke(egui::Stroke::new(1.5, dashboard::edge_color(stats.cpu)))
-            .corner_radius(egui::lerp(27.0..=24.0, eased))
-            .inner_margin(12);
+            .fill(egui::Color32::from_rgba_unmultiplied(18, 18, 22, 200))
+            .corner_radius(egui::CornerRadius { nw: 0, ne: 0, sw: radius, se: radius })
+            .inner_margin(if t < 0.9 { 4 } else { 12 });
 
         egui::CentralPanel::default().frame(panel).show(ui, |ui| {
             ui.visuals_mut().override_text_color = Some(egui::Color32::from_rgb(245, 244, 242));
             ui.visuals_mut().selection.bg_fill = dashboard::ACCENT.gamma_multiply(0.3);
+            gloss::apply(ui, radius);
 
             if t < 0.9 {
                 ui.centered_and_justified(|ui| {
@@ -122,7 +136,7 @@ impl eframe::App for Widget {
                         stats.ram * 100.0,
                         dashboard::percent(stats.battery)
                     );
-                    ui.label(egui::RichText::new(text).monospace().size(13.0));
+                    ui.label(egui::RichText::new(text).monospace().size(12.0));
                 });
                 return;
             }
@@ -138,14 +152,10 @@ impl eframe::App for Widget {
             match self.tab {
                 0 => dashboard::overview(ui, &stats),
                 1 => graphs::performance(ui, &stats),
-                3 => network::show(ui, &self.network.lock().unwrap(), &stats),
-                5 => self.processes.show(ui),
-                4 => devices::show(ui, &self.devices.lock().unwrap()),
                 2 => dashboard::storage(ui, &stats),
-                _ => {
-                    ui.heading(TABS[self.tab]);
-                    ui.label("Coming soon");
-                }
+                3 => network::show(ui, &self.network.lock().unwrap(), &stats),
+                4 => devices::show(ui, &self.devices.lock().unwrap()),
+                _ => self.processes.show(ui),
             }
         });
     }

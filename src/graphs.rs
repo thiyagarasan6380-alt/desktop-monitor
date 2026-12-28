@@ -3,8 +3,8 @@ use crate::stats::Stats;
 use eframe::egui::{self, pos2, vec2, Align2, Color32, FontId, Pos2, Stroke};
 use std::time::Duration;
 
-const SILVER: Color32 = Color32::from_rgb(226, 226, 231);
-const GRAY: Color32 = Color32::from_rgb(150, 150, 155);
+const SILVER: Color32 = Color32::from_rgb(191, 90, 242);
+const GRAY: Color32 = Color32::from_rgb(48, 209, 88);
 
 pub fn performance(ui: &mut egui::Ui, stats: &Stats) {
     // Redraw at about 30 fps only while this tab is visible
@@ -28,7 +28,7 @@ pub fn performance(ui: &mut egui::Ui, stats: &Stats) {
 fn graph(ui: &mut egui::Ui, title: &str, data: &[f32], max: f32, color: Color32, phase: f32) {
     let (rect, _) =
         ui.allocate_exact_size(vec2(ui.available_width(), 112.0), egui::Sense::hover());
-    ui.painter().rect_filled(rect, 12.0, Color32::from_rgba_unmultiplied(124, 12, 30, 80));
+    ui.painter().rect_filled(rect, 12.0, Color32::from_white_alpha(18));
     ui.painter().text(
         rect.min + vec2(10.0, 8.0),
         Align2::LEFT_TOP,

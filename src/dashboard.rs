@@ -2,16 +2,12 @@ use crate::stats::Stats;
 use eframe::egui::{self, pos2, vec2, Align2, Color32, FontId, Pos2, Stroke};
 use std::f32::consts::{FRAC_PI_2, TAU};
 
-pub const ACCENT: Color32 = Color32::from_rgb(238, 0, 41);
-const SILVER: Color32 = Color32::from_rgb(226, 226, 231);
-const GRAY: Color32 = Color32::from_rgb(150, 150, 155);
-const PEARL: Color32 = Color32::from_rgb(245, 244, 242);
+pub const ACCENT: Color32 = Color32::from_rgb(10, 132, 255);
+const SILVER: Color32 = Color32::from_rgb(191, 90, 242);
+const GRAY: Color32 = Color32::from_rgb(48, 209, 88);
+const PEARL: Color32 = Color32::from_rgb(255, 159, 10);
 const MUTED: Color32 = Color32::from_rgb(150, 150, 155);
 
-pub fn edge_color(cpu: f32) -> Color32 {
-    let heat = ((cpu - 0.6) / 0.35).clamp(0.0, 1.0);
-    Color32::from_rgb(124, 12, 30).lerp_to_gamma(ACCENT, heat)
-}
 
 pub fn percent(value: Option<f32>) -> String {
     value.map_or("N/A".into(), |v| format!("{:.0}%", v * 100.0))
@@ -99,7 +95,7 @@ pub fn storage(ui: &mut egui::Ui, stats: &Stats) {
 
 fn card(ui: &mut egui::Ui, title: &str, value: String, color: Color32) {
     egui::Frame::new()
-        .fill(Color32::from_rgba_unmultiplied(124, 12, 30, 80))
+        .fill(Color32::from_white_alpha(18))
         .stroke(Stroke::new(1.0, color.gamma_multiply(0.45)))
         .corner_radius(14)
         .inner_margin(10)

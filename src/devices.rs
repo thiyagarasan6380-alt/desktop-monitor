@@ -130,7 +130,7 @@ pub fn show(ui: &mut egui::Ui, devices: &[Device]) {
 
 fn card(ui: &mut egui::Ui, device: &Device) {
     egui::Frame::new()
-        .fill(Color32::from_rgba_unmultiplied(124, 12, 30, 80))
+        .fill(Color32::from_white_alpha(18))
         .corner_radius(14)
         .inner_margin(10)
         .show(ui, |ui| {
@@ -154,9 +154,9 @@ fn ring(ui: &mut egui::Ui, battery: Option<f32>) {
 
     if let Some(level) = battery {
         let color = if level <= 20.0 {
-            Color32::from_rgb(238, 0, 41)
+            Color32::from_rgb(255, 69, 58)
         } else {
-            Color32::from_rgb(150, 150, 155)
+            Color32::from_rgb(48, 209, 88)
         };
         let points: Vec<Pos2> = (0..=48)
             .map(|i| {
