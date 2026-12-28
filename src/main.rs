@@ -1,6 +1,7 @@
 mod dashboard;
 mod devices;
 mod graphs;
+mod processes;
 mod stats;
 
 use eframe::egui;
@@ -35,6 +36,7 @@ fn main() -> eframe::Result {
             Ok(Box::new(Widget {
                 stats: stats::start(),
                 devices: devices::start(),
+                processes: processes::Panel::start(),
                 ..Default::default()
             }))
         }),
@@ -45,6 +47,7 @@ fn main() -> eframe::Result {
 struct Widget {
     stats: stats::Shared,
     devices: devices::Shared,
+    processes: processes::Panel,
     open: bool,
     left_at: Option<f64>,
     size: egui::Vec2,
@@ -132,6 +135,7 @@ impl eframe::App for Widget {
             match self.tab {
                 0 => dashboard::overview(ui, &stats),
                 1 => graphs::performance(ui, &stats),
+                5 => self.processes.show(ui),
                 4 => devices::show(ui, &self.devices.lock().unwrap()),
                 2 => dashboard::storage(ui, &stats),
                 _ => {
