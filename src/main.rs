@@ -1,3 +1,6 @@
+mod dashboard;
+
+use dashboard::Stats;
 use eframe::egui;
 use std::time::Duration;
 
@@ -7,8 +10,7 @@ const CLOSE_DELAY: f64 = 0.5;
 const TABS: [&str; 6] = ["Overview", "Performance", "Storage", "Network", "Devices", "Processes"];
 
 fn main() -> eframe::Result {
-    // Force XWayland so GNOME lets us position the window and keep it on top.
-    // Safe here: no other threads exist yet.
+    // Force XWayland. Safe here: no other threads exist yet.
     unsafe {
         std::env::remove_var("WAYLAND_DISPLAY");
         std::env::remove_var("WAYLAND_SOCKET");
@@ -58,7 +60,6 @@ impl eframe::App for Widget {
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
         }
 
-        // Hover logic with a delayed collapse
         if inside {
             self.open = true;
             self.left_at = None;
@@ -72,7 +73,6 @@ impl eframe::App for Widget {
             }
         }
 
-        // Smooth 200 ms animation
         let t = ctx.animate_bool_with_time(egui::Id::new("expand"), self.open, 0.2);
         let eased = t * t * (3.0 - 2.0 * t);
         let size = CLOSED + (OPEN - CLOSED) * eased;
@@ -81,20 +81,31 @@ impl eframe::App for Widget {
             ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(size));
         }
 
+        // About 30 fps while open, 1 fps while collapsed
+        let frame_time = if self.open { 33 } else { 1000 };
+        ctx.request_repaint_after(Duration::from_millis(frame_time));
+
+        let stats = Stats::fake(now);
+
         let panel = egui::Frame::new()
-            .fill(egui::Color32::from_rgba_unmultiplied(12, 16, 32, 230))
-            .stroke(egui::Stroke::new(1.0, egui::Color32::from_rgb(0, 200, 220)))
-            .corner_radius(egui::lerp(27.0..=22.0, eased))
+            .fill(egui::Color32::from_rgba_unmultiplied(10, 13, 28, 235))
+            .stroke(egui::Stroke::new(1.5, stats.edge_color()))
+            .corner_radius(egui::lerp(27.0..=24.0, eased))
             .inner_margin(12);
 
         egui::CentralPanel::default().frame(panel).show(ui, |ui| {
+            ui.visuals_mut().override_text_color = Some(egui::Color32::from_rgb(225, 232, 250));
+            ui.visuals_mut().selection.bg_fill = dashboard::CYAN.gamma_multiply(0.3);
+
             if t < 0.9 {
                 ui.centered_and_justified(|ui| {
-                    ui.label(
-                        egui::RichText::new("◉  SYSTEM MONITOR")
-                            .color(egui::Color32::WHITE)
-                            .strong(),
+                    let text = format!(
+                        "CPU {:.0}%   RAM {:.0}%   BAT {:.0}%",
+                        stats.cpu * 100.0,
+                        stats.ram * 100.0,
+                        stats.battery * 100.0
                     );
+                    ui.label(egui::RichText::new(text).monospace().size(13.0));
                 });
                 return;
             }
@@ -105,9 +116,14 @@ impl eframe::App for Widget {
                 }
             });
             ui.separator();
-            ui.add_space(12.0);
-            ui.heading(TABS[self.tab]);
-            ui.label("Coming soon");
+            ui.add_space(8.0);
+
+            if self.tab == 0 {
+                dashboard::overview(ui, &stats);
+            } else {
+                ui.heading(TABS[self.tab]);
+                ui.label("Coming soon");
+            }
         });
     }
 }
