@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Desktop Monitor
+Comment=Hover-to-expand system monitor
+Exec=desktop-monitor
+Icon=utilities-system-monitor
+Categories=System;Monitor;

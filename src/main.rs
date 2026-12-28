@@ -1,6 +1,7 @@
 mod dashboard;
 mod devices;
 mod graphs;
+mod network;
 mod processes;
 mod stats;
 
@@ -36,6 +37,7 @@ fn main() -> eframe::Result {
             Ok(Box::new(Widget {
                 stats: stats::start(),
                 devices: devices::start(),
+                network: network::start(),
                 processes: processes::Panel::start(),
                 ..Default::default()
             }))
@@ -47,6 +49,7 @@ fn main() -> eframe::Result {
 struct Widget {
     stats: stats::Shared,
     devices: devices::Shared,
+    network: network::Shared,
     processes: processes::Panel,
     open: bool,
     left_at: Option<f64>,
@@ -135,6 +138,7 @@ impl eframe::App for Widget {
             match self.tab {
                 0 => dashboard::overview(ui, &stats),
                 1 => graphs::performance(ui, &stats),
+                3 => network::show(ui, &self.network.lock().unwrap(), &stats),
                 5 => self.processes.show(ui),
                 4 => devices::show(ui, &self.devices.lock().unwrap()),
                 2 => dashboard::storage(ui, &stats),

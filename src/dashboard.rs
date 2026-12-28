@@ -18,7 +18,7 @@ pub fn percent(value: Option<f32>) -> String {
     value.map_or("N/A".into(), |v| format!("{:.0}%", v * 100.0))
 }
 
-fn speed(bytes: f64) -> String {
+pub fn speed(bytes: f64) -> String {
     if bytes >= 1_000_000.0 {
         format!("{:.1} MB/s", bytes / 1_000_000.0)
     } else {

@@ -1,8 +1,18 @@
 [package]
 name = "desktop-monitor"
-version = "0.1.0"
+version = "1.0.0"
 edition = "2024"
 
 [dependencies]
 eframe = "0.38.1"
 sysinfo = "0.40.5"
+
+[package.metadata.deb]
+maintainer = "Thiyagarasan C"
+depends = "$auto, libxkbcommon-x11-0, libegl1, upower, bluez, network-manager, iproute2"
+assets = [
+    ["target/release/desktop-monitor", "usr/bin/", "755"],
+    ["desktop-monitor.desktop", "usr/share/applications/", "644"],
+    ["desktop-monitor.desktop", "etc/xdg/autostart/", "644"],
+    ["README.md", "usr/share/doc/desktop-monitor/", "644"],
+]
